@@ -249,7 +249,6 @@ export type ProductImageOrderByWithRelationInput = {
 
 export type ProductImageWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  productId_sortOrder?: Prisma.ProductImageProductIdSortOrderCompoundUniqueInput
   AND?: Prisma.ProductImageWhereInput | Prisma.ProductImageWhereInput[]
   OR?: Prisma.ProductImageWhereInput[]
   NOT?: Prisma.ProductImageWhereInput | Prisma.ProductImageWhereInput[]
@@ -260,7 +259,7 @@ export type ProductImageWhereUniqueInput = Prisma.AtLeast<{
   isPrimary?: Prisma.BoolFilter<"ProductImage"> | boolean
   createdAt?: Prisma.DateTimeFilter<"ProductImage"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
-}, "id" | "productId_sortOrder">
+}, "id">
 
 export type ProductImageOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -373,11 +372,6 @@ export type ProductImageOrderByRelevanceInput = {
   fields: Prisma.ProductImageOrderByRelevanceFieldEnum | Prisma.ProductImageOrderByRelevanceFieldEnum[]
   sort: Prisma.SortOrder
   search: string
-}
-
-export type ProductImageProductIdSortOrderCompoundUniqueInput = {
-  productId: string
-  sortOrder: number
 }
 
 export type ProductImageCountOrderByAggregateInput = {

@@ -6,7 +6,7 @@ import type {
   PaymentReviewInput,
   PaymentQuery,
 } from "../schemas/payment.schema.js";
-import type { Prisma, OrderStatus } from "../generated/prisma/client.js";
+import type { Prisma, OrderStatus, PaymentStatus } from "../generated/prisma/client.js";
 
 // List payments with filters
 export async function findAll(query: PaymentQuery) {
@@ -40,7 +40,7 @@ export async function findAll(query: PaymentQuery) {
             },
           },
         },
-        slips: true,
+        slips: { orderBy: { uploadedAt: "desc" } },
         reviewedBy: { select: { id: true, firstName: true, lastName: true } },
       },
     }),
@@ -63,7 +63,7 @@ export async function findById(paymentId: string) {
           },
         },
       },
-      slips: true,
+      slips: { orderBy: { uploadedAt: "desc" } },
       reviewedBy: { select: { id: true, firstName: true, lastName: true } },
     },
   });
@@ -75,7 +75,7 @@ export async function findById(paymentId: string) {
 export async function uploadSlip(
   paymentId: string,
   userId: string,
-  fileBuffer: Buffer,
+  imageUrl: string,
 ) {
   const payment = await prisma.payment.findUnique({
     where: { id: paymentId },
@@ -94,38 +94,31 @@ export async function uploadSlip(
   if (payment.method !== "PROMPTPAY_QR") {
     throw errors.badRequest("Slip upload is only for PromptPay payments");
   }
-  if (payment.status !== "AWAITING_SLIP") {
+
+  const allowedStatuses: PaymentStatus[] = ["AWAITING_SLIP", "REJECTED"];
+  if (!allowedStatuses.includes(payment.status)) {
     throw errors.badRequest(
       "Payment is not in a state that accepts slip uploads",
     );
   }
-  if (payment.slips.length > 0) {
-    throw errors.conflict("Payment slip already uploaded");
-  }
-
-  const uploaded = await uploadImage(fileBuffer, "slips");
 
   await prisma.$transaction(async (tx) => {
     const claimResult = await tx.payment.updateMany({
-      where: { id: payment.id, status: "AWAITING_SLIP" },
+      where: { 
+        id: payment.id, 
+        status: { in: allowedStatuses } 
+      },
       data: { status: "WAITING_REVIEW" },
     });
     if (claimResult.count !== 1) {
-      throw errors.conflict("Payment slip already uploaded");
-    }
-
-    const existingSlip = await tx.paymentSlip.findFirst({
-      where: { paymentId: payment.id },
-      select: { id: true },
-    });
-    if (existingSlip) {
-      throw errors.conflict("Payment slip already uploaded");
+      throw errors.conflict("Payment status changed or already being processed");
     }
 
     await tx.paymentSlip.create({
       data: {
         paymentId: payment.id,
-        imageUrl: uploaded.secureUrl,
+        imageUrl: imageUrl,
+        uploadedByUserId: userId,
       },
     });
 
@@ -173,7 +166,10 @@ export async function reviewPayment(
 
       await tx.purchaseOrder.update({
         where: { id: payment.orderId },
-        data: { status: "CONFIRMED" },
+        data: { 
+          status: "CONFIRMED",
+          confirmedAt: new Date()
+        },
       });
     });
 

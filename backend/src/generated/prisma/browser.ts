@@ -92,3 +92,18 @@ export type PaymentSlip = Prisma.PaymentSlipModel
  * 
  */
 export type InventoryTransaction = Prisma.InventoryTransactionModel
+/**
+ * Model Claim
+ * 
+ */
+export type Claim = Prisma.ClaimModel
+/**
+ * Model AuditLog
+ * 
+ */
+export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model Coupon
+ * 
+ */
+export type Coupon = Prisma.CouponModel

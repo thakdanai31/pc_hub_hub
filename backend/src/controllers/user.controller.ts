@@ -6,8 +6,8 @@ import type {
   CreateAddressInput,
   ToggleUserActiveInput,
   UpdateAddressInput,
+  UserListQuery,
 } from "../schemas/user.schema.js";
-import { userListQuerySchema } from "../schemas/user.schema.js";
 
 // Profile
 export const updateProfile: TypedHandler<
@@ -90,14 +90,14 @@ export const deleteAddress: TypedHandler<IdParam> = async (req, res, next) => {
 // Admin: user management
 export const findAllUsers: TypedHandler<
   Record<string, string>,
-  object
+  object,
+  UserListQuery
 > = async (req, res, next) => {
   try {
-    const query = userListQuerySchema.parse(req.query);
     const result = await userService.findAllUsers(
-      query.page,
-      query.limit,
-      query.role,
+      req.query.page,
+      req.query.limit,
+      req.query.role,
     );
     sendPaginated(res, result.users, result.total, result.page, result.limit);
   } catch (e) {

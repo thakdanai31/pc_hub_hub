@@ -40,7 +40,6 @@ export type PaymentMinAggregateOutputType = {
   method: $Enums.PaymentMethod | null
   status: $Enums.PaymentStatus | null
   amount: runtime.Decimal | null
-  qrCodeUrl: string | null
   paidAt: Date | null
   reviewedById: string | null
   reviewedAt: Date | null
@@ -55,7 +54,6 @@ export type PaymentMaxAggregateOutputType = {
   method: $Enums.PaymentMethod | null
   status: $Enums.PaymentStatus | null
   amount: runtime.Decimal | null
-  qrCodeUrl: string | null
   paidAt: Date | null
   reviewedById: string | null
   reviewedAt: Date | null
@@ -70,7 +68,6 @@ export type PaymentCountAggregateOutputType = {
   method: number
   status: number
   amount: number
-  qrCodeUrl: number
   paidAt: number
   reviewedById: number
   reviewedAt: number
@@ -95,7 +92,6 @@ export type PaymentMinAggregateInputType = {
   method?: true
   status?: true
   amount?: true
-  qrCodeUrl?: true
   paidAt?: true
   reviewedById?: true
   reviewedAt?: true
@@ -110,7 +106,6 @@ export type PaymentMaxAggregateInputType = {
   method?: true
   status?: true
   amount?: true
-  qrCodeUrl?: true
   paidAt?: true
   reviewedById?: true
   reviewedAt?: true
@@ -125,7 +120,6 @@ export type PaymentCountAggregateInputType = {
   method?: true
   status?: true
   amount?: true
-  qrCodeUrl?: true
   paidAt?: true
   reviewedById?: true
   reviewedAt?: true
@@ -227,7 +221,6 @@ export type PaymentGroupByOutputType = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal
-  qrCodeUrl: string | null
   paidAt: Date | null
   reviewedById: string | null
   reviewedAt: Date | null
@@ -265,7 +258,6 @@ export type PaymentWhereInput = {
   method?: Prisma.EnumPaymentMethodFilter<"Payment"> | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   amount?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.StringNullableFilter<"Payment"> | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   reviewedById?: Prisma.StringNullableFilter<"Payment"> | string | null
   reviewedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
@@ -283,7 +275,6 @@ export type PaymentOrderByWithRelationInput = {
   method?: Prisma.SortOrder
   status?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  qrCodeUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewedById?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -305,7 +296,6 @@ export type PaymentWhereUniqueInput = Prisma.AtLeast<{
   method?: Prisma.EnumPaymentMethodFilter<"Payment"> | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   amount?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.StringNullableFilter<"Payment"> | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   reviewedById?: Prisma.StringNullableFilter<"Payment"> | string | null
   reviewedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
@@ -323,7 +313,6 @@ export type PaymentOrderByWithAggregationInput = {
   method?: Prisma.SortOrder
   status?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  qrCodeUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewedById?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -346,7 +335,6 @@ export type PaymentScalarWhereWithAggregatesInput = {
   method?: Prisma.EnumPaymentMethodWithAggregatesFilter<"Payment"> | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Payment"> | $Enums.PaymentStatus
   amount?: Prisma.DecimalWithAggregatesFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
   reviewedById?: Prisma.StringNullableWithAggregatesFilter<"Payment"> | string | null
   reviewedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
@@ -360,7 +348,6 @@ export type PaymentCreateInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedAt?: Date | string | null
   reviewNote?: string | null
@@ -377,7 +364,6 @@ export type PaymentUncheckedCreateInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedById?: string | null
   reviewedAt?: Date | string | null
@@ -392,7 +378,6 @@ export type PaymentUpdateInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -409,7 +394,6 @@ export type PaymentUncheckedUpdateInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -425,7 +409,6 @@ export type PaymentCreateManyInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedById?: string | null
   reviewedAt?: Date | string | null
@@ -439,7 +422,6 @@ export type PaymentUpdateManyMutationInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -453,7 +435,6 @@ export type PaymentUncheckedUpdateManyInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -489,7 +470,6 @@ export type PaymentCountOrderByAggregateInput = {
   method?: Prisma.SortOrder
   status?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  qrCodeUrl?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrder
   reviewedAt?: Prisma.SortOrder
@@ -508,7 +488,6 @@ export type PaymentMaxOrderByAggregateInput = {
   method?: Prisma.SortOrder
   status?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  qrCodeUrl?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrder
   reviewedAt?: Prisma.SortOrder
@@ -523,7 +502,6 @@ export type PaymentMinOrderByAggregateInput = {
   method?: Prisma.SortOrder
   status?: Prisma.SortOrder
   amount?: Prisma.SortOrder
-  qrCodeUrl?: Prisma.SortOrder
   paidAt?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrder
   reviewedAt?: Prisma.SortOrder
@@ -623,10 +601,6 @@ export type EnumPaymentStatusFieldUpdateOperationsInput = {
   set?: $Enums.PaymentStatus
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type PaymentCreateNestedOneWithoutSlipsInput = {
   create?: Prisma.XOR<Prisma.PaymentCreateWithoutSlipsInput, Prisma.PaymentUncheckedCreateWithoutSlipsInput>
   connectOrCreate?: Prisma.PaymentCreateOrConnectWithoutSlipsInput
@@ -646,7 +620,6 @@ export type PaymentCreateWithoutReviewedByInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedAt?: Date | string | null
   reviewNote?: string | null
@@ -662,7 +635,6 @@ export type PaymentUncheckedCreateWithoutReviewedByInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedAt?: Date | string | null
   reviewNote?: string | null
@@ -706,7 +678,6 @@ export type PaymentScalarWhereInput = {
   method?: Prisma.EnumPaymentMethodFilter<"Payment"> | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   amount?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.StringNullableFilter<"Payment"> | string | null
   paidAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
   reviewedById?: Prisma.StringNullableFilter<"Payment"> | string | null
   reviewedAt?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
@@ -720,7 +691,6 @@ export type PaymentCreateWithoutOrderInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedAt?: Date | string | null
   reviewNote?: string | null
@@ -735,7 +705,6 @@ export type PaymentUncheckedCreateWithoutOrderInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedById?: string | null
   reviewedAt?: Date | string | null
@@ -766,7 +735,6 @@ export type PaymentUpdateWithoutOrderInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -781,7 +749,6 @@ export type PaymentUncheckedUpdateWithoutOrderInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -796,7 +763,6 @@ export type PaymentCreateWithoutSlipsInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedAt?: Date | string | null
   reviewNote?: string | null
@@ -812,7 +778,6 @@ export type PaymentUncheckedCreateWithoutSlipsInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedById?: string | null
   reviewedAt?: Date | string | null
@@ -842,7 +807,6 @@ export type PaymentUpdateWithoutSlipsInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -858,7 +822,6 @@ export type PaymentUncheckedUpdateWithoutSlipsInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -873,7 +836,6 @@ export type PaymentCreateManyReviewedByInput = {
   method: $Enums.PaymentMethod
   status: $Enums.PaymentStatus
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: string | null
   paidAt?: Date | string | null
   reviewedAt?: Date | string | null
   reviewNote?: string | null
@@ -886,7 +848,6 @@ export type PaymentUpdateWithoutReviewedByInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -902,7 +863,6 @@ export type PaymentUncheckedUpdateWithoutReviewedByInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -917,7 +877,6 @@ export type PaymentUncheckedUpdateManyWithoutReviewedByInput = {
   method?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  qrCodeUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -962,7 +921,6 @@ export type PaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   method?: boolean
   status?: boolean
   amount?: boolean
-  qrCodeUrl?: boolean
   paidAt?: boolean
   reviewedById?: boolean
   reviewedAt?: boolean
@@ -983,7 +941,6 @@ export type PaymentSelectScalar = {
   method?: boolean
   status?: boolean
   amount?: boolean
-  qrCodeUrl?: boolean
   paidAt?: boolean
   reviewedById?: boolean
   reviewedAt?: boolean
@@ -992,7 +949,7 @@ export type PaymentSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "method" | "status" | "amount" | "qrCodeUrl" | "paidAt" | "reviewedById" | "reviewedAt" | "reviewNote" | "createdAt" | "updatedAt", ExtArgs["result"]["payment"]>
+export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "method" | "status" | "amount" | "paidAt" | "reviewedById" | "reviewedAt" | "reviewNote" | "createdAt" | "updatedAt", ExtArgs["result"]["payment"]>
 export type PaymentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.Payment$reviewedByArgs<ExtArgs>
@@ -1013,7 +970,6 @@ export type $PaymentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     method: $Enums.PaymentMethod
     status: $Enums.PaymentStatus
     amount: runtime.Decimal
-    qrCodeUrl: string | null
     paidAt: Date | null
     reviewedById: string | null
     reviewedAt: Date | null
@@ -1397,7 +1353,6 @@ export interface PaymentFieldRefs {
   readonly method: Prisma.FieldRef<"Payment", 'PaymentMethod'>
   readonly status: Prisma.FieldRef<"Payment", 'PaymentStatus'>
   readonly amount: Prisma.FieldRef<"Payment", 'Decimal'>
-  readonly qrCodeUrl: Prisma.FieldRef<"Payment", 'String'>
   readonly paidAt: Prisma.FieldRef<"Payment", 'DateTime'>
   readonly reviewedById: Prisma.FieldRef<"Payment", 'String'>
   readonly reviewedAt: Prisma.FieldRef<"Payment", 'DateTime'>

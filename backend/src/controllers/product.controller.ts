@@ -11,13 +11,16 @@ import type {
   ProductImageUploadInput,
   UpdateProductInput,
   UpdateProductAttributesInput,
+  ProductQuery,
 } from "../schemas/product.schema.js";
-import { productQuerySchema } from "../schemas/product.schema.js";
 
-export const findAll: TypedHandler = async (req, res, next) => {
+export const findAll: TypedHandler<
+  Record<string, string>,
+  object,
+  ProductQuery
+> = async (req, res, next) => {
   try {
-    const query = productQuerySchema.parse(req.query);
-    const result = await productService.findAll(query);
+    const result = await productService.findAll(req.query);
     sendPaginated(
       res,
       result.products,
@@ -71,7 +74,8 @@ export const update: TypedHandler<IdParam, UpdateProductInput> = async (
 
 export const remove: TypedHandler<IdParam> = async (req, res, next) => {
   try {
-    await productService.remove(req.params.id);
+    const force = req.query["force"] === "true";
+    await productService.remove(req.params.id, force);
     sendSuccess(res, { message: "Product deleted" });
   } catch (e) {
     next(e);
@@ -84,6 +88,9 @@ export const addImage: TypedHandler<IdParam, ProductImageUploadInput> = async (
   next,
 ) => {
   try {
+    const id = req.params.id;
+    console.log(`[Backend] Starting image upload for product: ${id}`);
+    
     if (!req.file) {
       sendError(res, 400, "NO_FILE", "No file uploaded");
       return;

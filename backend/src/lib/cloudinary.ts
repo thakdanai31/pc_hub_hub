@@ -2,63 +2,55 @@ import { v2 as cloudinary } from "cloudinary";
 import { env } from "../config/env.js";
 import { logger } from "./logger.js";
 
-// Configure Cloudinary
-cloudinary.config({
-  cloud_name: env.CLOUDINARY_CLOUD_NAME,
-  api_key: env.CLOUDINARY_API_KEY,
-  api_secret: env.CLOUDINARY_API_SECRET,
-});
-
-interface UploadResult {
-  publicId: string;
-  url: string;
-  secureUrl: string;
-  width: number;
-  height: number;
-  format: string;
+// Safe Cloudinary Configuration
+try {
+  cloudinary.config({
+    cloud_name: env.CLOUDINARY_CLOUD_NAME,
+    api_key: env.CLOUDINARY_API_KEY,
+    api_secret: env.CLOUDINARY_API_SECRET,
+  });
+  
+  if (env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY) {
+    logger.info("Cloudinary configured successfully (Cloud: " + env.CLOUDINARY_CLOUD_NAME + ")", "CloudinaryService");
+  }
+} catch (error) {
+  logger.error("Cloudinary configuration failed", "CloudinaryService");
 }
 
-// Upload a file buffer to Cloudinary
 export async function uploadImage(
   fileBuffer: Buffer,
   folder: string,
-): Promise<UploadResult> {
+): Promise<{ secureUrl: string; publicId: string }> {
+  // Fallback for development mode
+  if (env.NODE_ENV === "development" && env.CLOUDINARY_CLOUD_NAME === "dev") {
+    logger.info("Dev Mode: Mocking image upload", "CloudinaryService");
+    return {
+      secureUrl: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?q=80&w=400&h=300&auto=format&fit=crop",
+      publicId: "mock-id-" + Date.now(),
+    };
+  }
+
   return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: `pchub/${folder}`,
-        resource_type: "image",
-        allowed_formats: ["jpg", "jpeg", "png", "webp"],
-        transformation: [{ quality: "auto", fetch_format: "auto" }],
-      },
+    const uploadStream = cloudinary.uploader.upload_stream(
+      { folder, resource_type: "auto" },
       (error, result) => {
         if (error) {
-          logger.error("Cloudinary upload failed", "CloudinaryService", {
-            message: error.message,
-          });
-          reject(error);
-          return;
-        }
-        if (!result) {
-          reject(new Error("Upload returned no result"));
-          return;
+          logger.error("Cloudinary upload failed", "CloudinaryService", error);
+          return reject(error);
         }
         resolve({
-          publicId: result.public_id,
-          url: result.url,
-          secureUrl: result.secure_url,
-          width: result.width,
-          height: result.height,
-          format: result.format,
+          secureUrl: result!.secure_url,
+          publicId: result!.public_id,
         });
       },
     );
-    stream.end(fileBuffer);
+    uploadStream.end(fileBuffer);
   });
 }
 
-// Delete an image from Cloudinary by public ID
 export async function deleteImage(publicId: string): Promise<void> {
+  if (env.CLOUDINARY_CLOUD_NAME === "dev") return;
+  
   try {
     await cloudinary.uploader.destroy(publicId);
   } catch (error) {

@@ -4,13 +4,17 @@ import * as paymentService from "../services/payment.service.js";
 import type {
   PaymentReviewInput,
   MarkCodPaidInput,
+  PaymentQuery,
 } from "../schemas/payment.schema.js";
-import { paymentQuerySchema } from "../schemas/payment.schema.js";
+import { uploadImage } from "../lib/cloudinary.js";
 
-export const findAll: TypedHandler = async (req, res, next) => {
+export const findAll: TypedHandler<
+  Record<string, string>,
+  object,
+  PaymentQuery
+> = async (req, res, next) => {
   try {
-    const query = paymentQuerySchema.parse(req.query);
-    const result = await paymentService.findAll(query);
+    const result = await paymentService.findAll(req.query);
     sendPaginated(
       res,
       result.payments,
@@ -37,12 +41,18 @@ export const uploadSlip: TypedHandler<IdParam> = async (req, res, next) => {
       sendError(res, 400, "NO_FILE", "No file uploaded");
       return;
     }
+    
+    console.log(`[Backend] Uploading slip to Cloudinary for payment: ${req.params.id}`);
+    
+    // 📸 Upload slip to Cloudinary
+    const result = await uploadImage(req.file.buffer, 'pc-hub/slips');
+    
     sendSuccess(
       res,
       await paymentService.uploadSlip(
         req.params.id,
         req.user!.userId,
-        req.file.buffer,
+        result.secureUrl,
       ),
     );
   } catch (e) {

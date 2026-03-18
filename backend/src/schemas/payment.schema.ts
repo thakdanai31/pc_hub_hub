@@ -6,8 +6,14 @@ export const paymentReviewSchema = z.object({
 });
 
 export const paymentQuerySchema = z.object({
-  page: z.coerce.number().int().positive().default(1),
-  limit: z.coerce.number().int().positive().max(50).default(10),
+  page: z.preprocess(
+    (val) => (typeof val === "string" ? parseInt(val.split(":")[0]) : val),
+    z.coerce.number().int().positive().default(1),
+  ),
+  limit: z.preprocess(
+    (val) => (typeof val === "string" ? parseInt(val.split(":")[0]) : val),
+    z.coerce.number().int().positive().max(100).default(10),
+  ),
   status: z
     .enum([
       "AWAITING_SLIP",

@@ -1,244 +1,170 @@
-import { CommonModule, CurrencyPipe } from "@angular/common";
-import { Component, inject, signal } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { Component, inject, signal, OnInit, OnDestroy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { Router, RouterLink } from "@angular/router";
-import { firstValueFrom } from "rxjs";
-import type { Pagination } from "../../core/models/api.models";
-import type { Brand, Category, ProductCard } from "../../core/models/domain.models";
-import { AuthService } from "../../core/services/auth.service";
+import { RouterLink } from "@angular/router";
+import { Subject, firstValueFrom } from "rxjs";
+import { debounceTime, distinctUntilChanged } from "rxjs/operators";
+import type { Brand, Category } from "../../core/models/domain.models";
 import { CatalogService } from "../../core/services/catalog.service";
-import { CustomerService } from "../../core/services/customer.service";
-import { ToastService } from "../../core/services/toast.service";
+import { ProductListComponent } from "../../shared/components/product-list.component";
 
 @Component({
   selector: "app-catalog-page",
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CurrencyPipe],
+  imports: [CommonModule, FormsModule, ProductListComponent, RouterLink],
   template: `
-    <section class="hero-banner">
-      <div class="hero-banner__content">
-        <p class="eyebrow">Storefront</p>
-        <h1>Build-ready parts, clean inventory visibility, and checkout in one flow.</h1>
-        <p class="hero-copy">
-          Search by category, narrow by brand, and move straight from product discovery to order creation.
+    <style>
+      .hide-scrollbar {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+      }
+      .hide-scrollbar::-webkit-scrollbar {
+        display: none; /* Chrome, Safari and Opera */
+      }
+    </style>
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden bg-slate-950 py-24 sm:py-32 rounded-[40px] mb-12 border border-slate-900 shadow-2xl">
+      <div class="absolute inset-0 bg-gradient-to-br from-blue-900/20 via-slate-950 to-orange-900/10 pointer-events-none"></div>
+      
+      <div class="relative z-10 px-8 text-center max-w-4xl mx-auto">
+        <span class="inline-block px-4 py-1.5 mb-6 text-xs font-bold tracking-widest text-blue-400 uppercase bg-blue-900/30 border border-blue-800/50 rounded-full">
+          ร้านค้าออนไลน์ PC HUB
+        </span>
+        <h1 class="text-5xl md:text-7xl font-display font-bold text-white mb-8 leading-[1.1]">
+          ฮาร์ดแวร์ระดับพรีเมียม <br/>
+          <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">สร้างมาเพื่อประสิทธิภาพสูงสุด</span>
+        </h1>
+        <p class="text-lg md:text-xl text-slate-400 leading-relaxed max-w-2xl mx-auto mb-10">
+          จุดหมายปลายทางสำหรับผู้ที่หลงใหลในคอมพิวเตอร์ ระบบคลังสินค้าที่แม่นยำรวมกับอุปกรณ์เกมมิ่งประสิทธิภาพสูง
         </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a routerLink="/catalog" class="primary-button !px-10 cursor-pointer font-bold">เลือกชมรายการสินค้า</a>
+          <a routerLink="/pc-builder" class="ghost-button !px-10 border border-slate-800 cursor-pointer font-bold">จัดสเปกคอมพิวเตอร์</a>
+        </div>
       </div>
-      <div class="hero-banner__stats">
-        <article class="stat-card">
-          <strong>{{ products().length }}</strong>
-          <span>Visible products</span>
-        </article>
-        <article class="stat-card">
-          <strong>{{ categories().length }}</strong>
-          <span>Categories</span>
-        </article>
-        <article class="stat-card">
-          <strong>{{ brands().length }}</strong>
-          <span>Brands</span>
-        </article>
+
+      <!-- สถิติร้านค้า -->
+      <div class="relative z-10 mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 px-8 border-t border-slate-900 pt-12">
+        <div class="text-center">
+          <strong class="block text-3xl font-display text-white mb-1">{{ categories().length }}+</strong>
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">หมวดหมู่สินค้า</span>
+        </div>
+        <div class="text-center">
+          <strong class="block text-3xl font-display text-white mb-1">{{ brands().length }}+</strong>
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">ยี่ห้อชั้นนำ</span>
+        </div>
+        <div class="text-center">
+          <strong class="block text-3xl font-display text-white mb-1">100%</strong>
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">สต็อกแม่นยำ</span>
+        </div>
+        <div class="text-center">
+          <strong class="block text-3xl font-display text-white mb-1">24/7</strong>
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">บริการช่วยเหลือ</span>
+        </div>
       </div>
     </section>
 
-    <section class="panel">
-      <header class="section-heading">
+    <!-- รายการสินค้า -->
+    <section id="products" class="space-y-10">
+      <header class="flex flex-col gap-6 border-b border-slate-900 pb-8">
         <div>
-          <p class="eyebrow">Filters</p>
-          <h2>Refine the catalog</h2>
+          <h2 class="text-3xl font-display font-bold text-white">สินค้ามาใหม่ล่าสุด</h2>
+          <p class="text-slate-500 text-sm mt-1">อุปกรณ์ประสิทธิภาพสูงสำหรับการประกอบคอมพิวเตอร์เครื่องถัดไปของคุณ</p>
+        </div>
+
+        <!-- ตัวกรองสินค้า -->
+        <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between bg-slate-900/40 p-4 rounded-3xl border border-slate-800">
+          
+          <!-- Search Bar -->
+          <div class="relative w-full md:w-80">
+            <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input 
+              type="text" 
+              placeholder="ค้นหาชื่อสินค้า หรือ SKU..." 
+              (input)="searchSubject.next($any($event.target).value)"
+              class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-2xl pl-11 pr-4 py-3 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-slate-600"
+            />
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-4 items-center w-full md:w-auto">
+            <!-- Brand Dropdown -->
+            <div class="relative w-full sm:w-48">
+              <select 
+                (change)="selectedBrandId.set($any($event.target).value)"
+                class="w-full bg-slate-950 border border-slate-800 text-white text-sm rounded-2xl pl-4 pr-10 py-3 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none cursor-pointer"
+              >
+                <option value="">ทุกแบรนด์</option>
+                @for (brand of brands(); track brand.id) {
+                  <option [value]="brand.id">{{ brand.name }}</option>
+                }
+              </select>
+              <div class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Chips -->
+        <div class="flex flex-nowrap gap-3 mt-4 pb-4 overflow-x-auto hide-scrollbar">
+          <button 
+            (click)="selectCategory('')" 
+            class="px-5 py-2 rounded-full text-xs font-bold transition-all border flex-shrink-0 whitespace-nowrap"
+            [ngClass]="selectedCategoryId() === '' ? 'bg-blue-600 text-white border-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.4)]' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'"
+          >
+            ทั้งหมด
+          </button>
+          
+          @for (category of categories(); track category.id) {
+            <button 
+              (click)="selectCategory(category.id)" 
+              class="px-5 py-2 rounded-full text-xs font-bold transition-all border flex-shrink-0 whitespace-nowrap"
+              [ngClass]="selectedCategoryId() === category.id ? 'bg-blue-600 text-white border-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.4)]' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'"
+             >
+              {{ category.name }}
+            </button>
+          }
         </div>
       </header>
 
-      <form class="toolbar-grid" (ngSubmit)="applyFilters()">
-        <label class="field">
-          <span>Search</span>
-          <input class="input" name="search" [(ngModel)]="filters.search" placeholder="GPU, motherboard, RTX..." />
-        </label>
-
-        <label class="field">
-          <span>Category</span>
-          <select class="input" name="categoryId" [(ngModel)]="filters.categoryId">
-            <option value="">All categories</option>
-            @for (category of categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Brand</span>
-          <select class="input" name="brandId" [(ngModel)]="filters.brandId">
-            <option value="">All brands</option>
-            @for (brand of brands(); track brand.id) {
-              <option [value]="brand.id">{{ brand.name }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="field">
-          <span>Sort by</span>
-          <select class="input" name="sortBy" [(ngModel)]="filters.sortBy">
-            <option value="createdAt">Newest</option>
-            <option value="name">Name</option>
-            <option value="price">Price</option>
-          </select>
-        </label>
-
-        <div class="toolbar-actions">
-          <button type="submit" class="primary-button">Apply</button>
-          <button type="button" class="ghost-button" (click)="resetFilters()">Reset</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="product-grid-section">
-      @if (loading()) {
-        <div class="empty-panel">Loading products...</div>
-      } @else if (!products().length) {
-        <div class="empty-panel">No products match the current filters.</div>
-      } @else {
-        <div class="product-grid">
-          @for (product of products(); track product.id) {
-            <article class="product-card">
-              <a [routerLink]="['/products', product.slug]" class="product-card__media">
-                @if (product.images[0]?.imageUrl) {
-                  <img [src]="product.images[0]?.imageUrl" [alt]="product.name" />
-                } @else {
-                  <div class="product-card__placeholder">No image</div>
-                }
-              </a>
-
-              <div class="product-card__body">
-                <div class="product-card__meta">
-                  <span class="badge neutral">{{ product.category.name }}</span>
-                  <span class="subtle-label">{{ product.brand.name }}</span>
-                </div>
-
-                <a [routerLink]="['/products', product.slug]" class="product-card__title">
-                  {{ product.name }}
-                </a>
-                <p class="support-copy">{{ product.description || "No description provided." }}</p>
-
-                <div class="product-card__footer">
-                  <div>
-                    <strong>{{ priceOf(product.price) | currency: "THB" : "symbol-narrow" }}</strong>
-                    <span class="subtle-label">Stock {{ product.stockQty }}</span>
-                  </div>
-                  <button
-                    type="button"
-                    class="primary-button"
-                    [disabled]="!product.isActive || product.stockQty < 1"
-                    (click)="addToCart(product)"
-                  >
-                    Add to cart
-                  </button>
-                </div>
-              </div>
-            </article>
-          }
-        </div>
-      }
-    </section>
-
-    <section class="panel pagination-bar">
-      <div>
-        <strong>Page {{ pagination().page }}</strong>
-        <span class="subtle-label">of {{ pagination().totalPages }}</span>
-      </div>
-      <div class="toolbar-actions">
-        <button type="button" class="ghost-button" [disabled]="pagination().page <= 1" (click)="changePage(-1)">
-          Previous
-        </button>
-        <button
-          type="button"
-          class="ghost-button"
-          [disabled]="pagination().page >= pagination().totalPages"
-          (click)="changePage(1)"
-        >
-          Next
-        </button>
-      </div>
+      <app-product-list 
+        [categoryId]="selectedCategoryId()"
+        [brandId]="selectedBrandId()"
+        [searchTerm]="searchTerm()"
+      ></app-product-list>
     </section>
   `,
 })
-export class CatalogPageComponent {
+export class CatalogPageComponent implements OnInit, OnDestroy {
   private readonly catalogService = inject(CatalogService);
-  private readonly customerService = inject(CustomerService);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly toast = inject(ToastService);
-
-  protected readonly loading = signal(false);
-  protected readonly products = signal<ProductCard[]>([]);
+  
   protected readonly categories = signal<Category[]>([]);
   protected readonly brands = signal<Brand[]>([]);
-  protected readonly pagination = signal<Pagination>({
-    total: 0,
-    page: 1,
-    limit: 12,
-    totalPages: 1,
-  });
 
-  protected readonly filters: {
-    search: string;
-    categoryId: string;
-    brandId: string;
-    sortBy: "name" | "price" | "createdAt";
-    sortOrder: "asc" | "desc";
-  } = {
-    search: "",
-    categoryId: "",
-    brandId: "",
-    sortBy: "createdAt",
-    sortOrder: "desc",
-  };
+  // Filter States
+  protected readonly selectedCategoryId = signal<string>('');
+  protected readonly selectedBrandId = signal<string>('');
+  protected readonly searchTerm = signal<string>('');
 
-  constructor() {
+  protected readonly searchSubject = new Subject<string>();
+
+  ngOnInit() {
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged()
+    ).subscribe(term => {
+      this.searchTerm.set(term);
+    });
+    
     void this.loadMeta();
-    void this.loadProducts();
   }
 
-  protected async applyFilters(): Promise<void> {
-    this.pagination.update((value) => ({ ...value, page: 1 }));
-    await this.loadProducts();
+  ngOnDestroy() {
+    this.searchSubject.complete();
   }
 
-  protected async resetFilters(): Promise<void> {
-    this.filters.search = "";
-    this.filters.categoryId = "";
-    this.filters.brandId = "";
-    this.filters.sortBy = "createdAt";
-    this.filters.sortOrder = "desc";
-    this.pagination.update((value) => ({ ...value, page: 1 }));
-    await this.loadProducts();
-  }
-
-  protected async changePage(direction: number): Promise<void> {
-    const nextPage = this.pagination().page + direction;
-    if (nextPage < 1 || nextPage > this.pagination().totalPages) {
-      return;
-    }
-
-    this.pagination.update((value) => ({ ...value, page: nextPage }));
-    await this.loadProducts();
-  }
-
-  protected async addToCart(product: ProductCard): Promise<void> {
-    if (!this.auth.isAuthenticated()) {
-      await this.router.navigate(["/login"], {
-        queryParams: { redirect: this.router.url },
-      });
-      return;
-    }
-
-    try {
-      await firstValueFrom(this.customerService.addToCart(product.id, 1));
-      this.toast.show(`${product.name} added to cart`, "success");
-    } catch {
-      this.toast.show("Unable to add that product to the cart.", "error");
-    }
-  }
-
-  protected priceOf(value: number | string): number {
-    return Number(value);
+  selectCategory(categoryId: string) {
+    this.selectedCategoryId.set(categoryId);
   }
 
   private async loadMeta(): Promise<void> {
@@ -249,31 +175,5 @@ export class CatalogPageComponent {
 
     this.categories.set(categories);
     this.brands.set(brands);
-  }
-
-  private async loadProducts(): Promise<void> {
-    this.loading.set(true);
-
-    try {
-      const result = await firstValueFrom(
-        this.catalogService.getProducts({
-          page: this.pagination().page,
-          limit: this.pagination().limit,
-          search: this.filters.search || undefined,
-          categoryId: this.filters.categoryId || undefined,
-          brandId: this.filters.brandId || undefined,
-          sortBy: this.filters.sortBy,
-          sortOrder: this.filters.sortOrder,
-          isActive: true,
-        }),
-      );
-
-      this.products.set(result.items);
-      this.pagination.set(result.pagination);
-    } catch {
-      this.toast.show("Unable to load catalog data.", "error");
-    } finally {
-      this.loading.set(false);
-    }
   }
 }

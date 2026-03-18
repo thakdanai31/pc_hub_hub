@@ -1,5 +1,9 @@
 import { z } from "zod";
-
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().email('รูปแบบอีเมลไม่ถูกต้อง'),
+  }),
+});
 export const registerSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(100),
   lastName: z.string().max(100).optional(),
@@ -14,7 +18,17 @@ export const registerSchema = z.object({
       "Password must contain at least one uppercase letter, one lowercase letter, and one number",
     ),
 });
-
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    token: z.string().min(1, 'ต้องมี Token'),
+    newPassword: z.string().min(8, 'รหัสผ่านต้องยาว 8 ตัวขึ้นไป')
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 'ต้องมีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลข'),
+    confirmPassword: z.string(),
+  }).refine((data) => data.newPassword === data.confirmPassword, {
+    message: "รหัสผ่านไม่ตรงกัน",
+    path: ["confirmPassword"],
+  }),
+});
 export const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
@@ -51,3 +65,5 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type CreateStaffInput = z.infer<typeof createStaffSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

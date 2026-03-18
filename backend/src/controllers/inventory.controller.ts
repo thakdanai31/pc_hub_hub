@@ -3,10 +3,8 @@ import type { TypedHandler } from "../lib/typed-request.js";
 import * as inventoryService from "../services/inventory.service.js";
 import type {
   CreateInventoryTransactionInput,
-} from "../schemas/inventory.schema.js";
-import {
-  inventoryQuerySchema,
-  lowStockQuerySchema,
+  InventoryQuery,
+  LowStockQuery,
 } from "../schemas/inventory.schema.js";
 
 export const createTransaction: TypedHandler<
@@ -20,10 +18,13 @@ export const createTransaction: TypedHandler<
   }
 };
 
-export const findAll: TypedHandler = async (req, res, next) => {
+export const findAll: TypedHandler<
+  Record<string, string>,
+  object,
+  InventoryQuery
+> = async (req, res, next) => {
   try {
-    const query = inventoryQuerySchema.parse(req.query);
-    const result = await inventoryService.findAll(query);
+    const result = await inventoryService.findAll(req.query);
     sendPaginated(
       res,
       result.transactions,
@@ -38,13 +39,13 @@ export const findAll: TypedHandler = async (req, res, next) => {
 
 export const getLowStock: TypedHandler<
   Record<string, string>,
-  object
+  object,
+  LowStockQuery
 > = async (req, res, next) => {
   try {
-    const query = lowStockQuerySchema.parse(req.query);
     sendSuccess(
       res,
-      await inventoryService.getLowStockProducts(query.threshold),
+      await inventoryService.getLowStockProducts(req.query.threshold),
     );
   } catch (e) {
     next(e);

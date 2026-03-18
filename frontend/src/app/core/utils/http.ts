@@ -19,6 +19,7 @@ export function buildHttpParams(
       continue;
     }
 
+    console.debug(`[HTTP] Param: ${key} = ${value}`);
     params = params.set(key, String(value));
   }
 

@@ -43,8 +43,14 @@ export const userIdParamSchema = z.object({
 });
 
 export const userListQuerySchema = z.object({
-  page: z.coerce.number().int().positive().default(1),
-  limit: z.coerce.number().int().positive().max(100).default(20),
+  page: z.preprocess(
+    (val) => (typeof val === "string" ? parseInt(val.split(":")[0]) : val),
+    z.coerce.number().int().positive().default(1),
+  ),
+  limit: z.preprocess(
+    (val) => (typeof val === "string" ? parseInt(val.split(":")[0]) : val),
+    z.coerce.number().int().positive().max(100).default(20),
+  ),
   role: z.enum(["ADMIN", "STAFF", "CUSTOMER"]).optional(),
 });
 

@@ -25,30 +25,40 @@ const STOCK_OUT_TYPES: InventoryTransactionType[] = [
 export async function createTransaction(
   input: CreateInventoryTransactionInput,
 ) {
-  const product = await prisma.product.findUnique({
-    where: { id: input.productId },
-  });
-  if (!product) throw errors.notFound("Product not found");
-
   const type: InventoryTransactionType = input.type;
-
-  // Determine stock change direction
-  let stockChange: number;
-  if (STOCK_IN_TYPES.includes(type)) {
-    stockChange = input.quantity;
-  } else if (STOCK_OUT_TYPES.includes(type)) {
-    if (product.stockQty < input.quantity) {
-      throw errors.badRequest(
-        `Insufficient stock. Available: ${product.stockQty}, Requested: ${input.quantity}`,
-      );
-    }
-    stockChange = -input.quantity;
-  } else {
-    throw errors.badRequest(`Invalid transaction type: ${type}`);
-  }
+  const isStockOut = STOCK_OUT_TYPES.includes(type);
+  const stockChange = isStockOut ? -input.quantity : input.quantity;
 
   const result = await prisma.$transaction(async (tx) => {
-    const transaction = await tx.inventoryTransaction.create({
+    // 1. Check product existence and get current name for logging
+    const product = await tx.product.findUnique({
+      where: { id: input.productId },
+      select: { id: true, sku: true, name: true, stockQty: true },
+    });
+    if (!product) throw errors.notFound("Product not found");
+
+    // 2. Perform atomic update
+    // If it's a stock-out, we must ensure we have enough stock
+    const updateWhere: Prisma.ProductWhereUniqueInput = { id: input.productId };
+    if (isStockOut) {
+      (updateWhere as any).stockQty = { gte: input.quantity };
+    }
+
+    const updateResult = await tx.product.updateMany({
+      where: updateWhere as Prisma.ProductWhereInput,
+      data: {
+        stockQty: { increment: stockChange },
+      },
+    });
+
+    if (updateResult.count !== 1) {
+      throw errors.badRequest(
+        `Insufficient stock for "${product.name}". Available: ${product.stockQty}, Requested: ${input.quantity}`,
+      );
+    }
+
+    // 3. Log the transaction
+    return tx.inventoryTransaction.create({
       data: {
         productId: input.productId,
         type,
@@ -56,19 +66,10 @@ export async function createTransaction(
         note: input.note ?? null,
       },
     });
-
-    await tx.product.update({
-      where: { id: input.productId },
-      data: {
-        stockQty: { increment: stockChange },
-      },
-    });
-
-    return transaction;
   });
 
   logger.info(
-    `Inventory ${type}: product ${product.sku}, qty ${stockChange}`,
+    `Inventory ${type}: product ${input.productId}, qty ${stockChange}`,
     "InventoryService",
   );
 

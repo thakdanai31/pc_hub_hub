@@ -70,6 +70,8 @@ export class CustomerService {
     addressId: string;
     paymentMethod: PaymentMethod;
     note?: string;
+    discountCode?: string;
+    grandTotal?: number;
   }): Observable<OrderSummary> {
     return this.api.post<OrderSummary>("/orders/checkout", payload);
   }
@@ -90,5 +92,18 @@ export class CustomerService {
     const formData = new FormData();
     formData.append("image", file);
     return this.api.post<PaymentDetail>(`/payments/${paymentId}/slip`, formData);
+  }
+
+  validateCoupon(code: string): Observable<{ code: string; discountPct: number }> {
+    return this.api.get<{ code: string; discountPct: number }>(`/coupons/validate?code=${code}`);
+  }
+
+  // --- Warranty Claims ---
+  createClaim(payload: { orderId: string, productId: string, issueDescription: string }): Observable<any> {
+    return this.api.post('/claims', payload);
+  }
+
+  getMyClaims(): Observable<any> {
+    return this.api.get('/claims/my');
   }
 }

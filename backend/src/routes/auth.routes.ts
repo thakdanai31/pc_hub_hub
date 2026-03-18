@@ -8,6 +8,8 @@ import {
   refreshTokenSchema,
   changePasswordSchema,
   createStaffSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "../schemas/auth.schema.js";
 import * as authController from "../controllers/auth.controller.js";
 
@@ -22,6 +24,9 @@ router.post(
   authController.refreshToken,
 );
 router.post("/logout", validate(refreshTokenSchema), authController.logout);
+
+router.post("/forgot-password", validate(forgotPasswordSchema), authController.forgotPassword);
+router.post("/reset-password", validate(resetPasswordSchema), authController.resetPassword);
 
 // Protected routes
 router.get("/profile", authenticate, authController.getProfile);

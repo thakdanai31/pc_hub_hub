@@ -45,6 +45,7 @@ export class AuthService {
     localStorage.getItem(REFRESH_TOKEN_KEY),
   );
   private refreshPromise: Promise<boolean> | null = null;
+  private loginPromise: Promise<AuthSession> | null = null;
 
   readonly user = this.currentUser.asReadonly();
   readonly token = this.accessToken.asReadonly();
@@ -56,39 +57,72 @@ export class AuthService {
   });
 
   async initialize(): Promise<void> {
-    if (!this.refreshToken() && !this.accessToken()) {
+    const accessToken = this.accessToken();
+    const refreshToken = this.refreshToken();
+
+    if (!accessToken && !refreshToken) {
       return;
     }
 
-    if (this.accessToken()) {
+    // If we have an access token, try to load the profile first
+    if (accessToken) {
       try {
         await this.loadProfile();
         return;
-      } catch {
-        // Fall through to refresh flow.
+      } catch (error) {
+        if (error instanceof HttpErrorResponse && error.status === 0) {
+          this.toast.show("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่ภายหลัง", "error");
+          return; // Stop immediately if server is down
+        }
+        console.warn("[AuthService] Access token invalid, attempting refresh...");
+        // Fall through to refresh flow if loadProfile fails
       }
     }
 
-    const refreshed = await this.refreshSession();
-    if (!refreshed) {
-      this.clearSession();
-      return;
+    // Only attempt refresh if we have a refresh token and no valid session
+    if (refreshToken) {
+      const refreshed = await this.refreshSession();
+      if (refreshed) {
+        try {
+          await this.loadProfile();
+          return;
+        } catch (error) {
+          if (error instanceof HttpErrorResponse && error.status === 0) {
+            this.toast.show("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่ภายหลัง", "error");
+            return;
+          }
+          // If loadProfile fails even after refresh, clear everything
+        }
+      }
     }
 
-    try {
-      await this.loadProfile();
-    } catch {
-      this.clearSession();
-    }
+    this.clearSession();
   }
 
   async login(payload: LoginPayload): Promise<AuthSession> {
-    const session = await firstValueFrom(
-      this.api.post<AuthSession>("/auth/login", payload),
-    );
-    this.setSession(session);
-    this.toast.show("Signed in successfully", "success");
-    return session;
+    if (this.loginPromise) {
+      return this.loginPromise;
+    }
+
+    this.loginPromise = (async () => {
+      try {
+        const session = await firstValueFrom(
+          this.api.post<AuthSession>("/auth/login", payload),
+        );
+        this.setSession(session);
+        this.toast.show("Signed in successfully", "success");
+        return session;
+      } catch (error) {
+        if (error instanceof HttpErrorResponse && error.status === 0) {
+          this.toast.show("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่ภายหลัง", "error");
+        }
+        throw error;
+      } finally {
+        this.loginPromise = null;
+      }
+    })();
+
+    return this.loginPromise;
   }
 
   async register(payload: RegisterPayload): Promise<AuthSession> {
@@ -101,9 +135,17 @@ export class AuthService {
   }
 
   async loadProfile(): Promise<UserProfile> {
-    const profile = await firstValueFrom(this.api.get<UserProfile>("/auth/profile"));
-    this.currentUser.set(profile);
-    return profile;
+    try {
+      const profile = await firstValueFrom(this.api.get<UserProfile>("/auth/profile"));
+      this.currentUser.set(profile);
+      return profile;
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 0) {
+        // Force logout for safety if server is unreachable
+        this.clearSession();
+      }
+      throw error;
+    }
   }
 
   async updateProfile(payload: {
@@ -139,7 +181,7 @@ export class AuthService {
       }
     } finally {
       this.clearSession();
-      await this.router.navigateByUrl("/");
+      await this.router.navigateByUrl("/login");
     }
   }
 
@@ -150,13 +192,14 @@ export class AuthService {
       );
     } finally {
       this.clearSession();
-      await this.router.navigateByUrl("/");
+      await this.router.navigateByUrl("/login");
     }
   }
 
   async refreshSession(): Promise<boolean> {
     const refreshToken = this.refreshToken();
     if (!refreshToken) {
+      this.clearSession();
       return false;
     }
 
@@ -167,7 +210,8 @@ export class AuthService {
     this.refreshPromise = this.performRefresh(refreshToken);
 
     try {
-      return await this.refreshPromise;
+      const success = await this.refreshPromise;
+      return success;
     } finally {
       this.refreshPromise = null;
     }
@@ -191,20 +235,37 @@ export class AuthService {
 
   private async performRefresh(refreshToken: string): Promise<boolean> {
     try {
+      // Use a dedicated refresh call that won't be intercepted or cause recursion
       const tokens = await firstValueFrom(
         this.api.post<AuthTokens>("/auth/refresh", {
           refreshToken,
         }),
       );
 
+      if (!tokens || !tokens.accessToken) {
+        throw new Error("Invalid refresh response");
+      }
+
       this.persistTokens(tokens);
       return true;
     } catch (error) {
+      console.error("[AuthService] Refresh failed:", error);
+      
       if (error instanceof HttpErrorResponse) {
-        const errorMessage = this.readHttpErrorMessage(error);
-        this.toast.show(errorMessage, "error");
+        if (error.status === 0) {
+          this.toast.show("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่ภายหลัง", "error");
+          return false; // Stop refresh but don't clear session yet if it's just a network error? 
+          // Actually, the requirement said stop working immediately.
+        } else if (error.status === 401 || error.status === 403 || error.status === 400) {
+          this.toast.show("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่", "error");
+        } else if (error.status === 429) {
+          this.toast.show("มีการเรียกใช้งานบ่อยเกินไป กรุณารอสักครู่", "error");
+        }
       }
+      
       this.clearSession();
+      // Ensure we stop any further processing and go to login
+      void this.router.navigateByUrl("/login");
       return false;
     }
   }
@@ -221,7 +282,7 @@ export class AuthService {
     localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
   }
 
-  private clearSession(): void {
+  public clearSession(): void {
     this.currentUser.set(null);
     this.accessToken.set(null);
     this.refreshToken.set(null);

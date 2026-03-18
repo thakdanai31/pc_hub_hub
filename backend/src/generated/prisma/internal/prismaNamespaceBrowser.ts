@@ -65,7 +65,10 @@ export const ModelName = {
   OrderItem: 'OrderItem',
   Payment: 'Payment',
   PaymentSlip: 'PaymentSlip',
-  InventoryTransaction: 'InventoryTransaction'
+  InventoryTransaction: 'InventoryTransaction',
+  Claim: 'Claim',
+  AuditLog: 'AuditLog',
+  Coupon: 'Coupon'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -135,7 +138,10 @@ export type UserAddressScalarFieldEnum = (typeof UserAddressScalarFieldEnum)[key
 export const CategoryScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  slug: 'slug',
   description: 'description',
+  parentId: 'parentId',
+  isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -146,8 +152,10 @@ export type CategoryScalarFieldEnum = (typeof CategoryScalarFieldEnum)[keyof typ
 export const BrandScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  slug: 'slug',
   description: 'description',
   website: 'website',
+  isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -163,7 +171,9 @@ export const ProductScalarFieldEnum = {
   description: 'description',
   price: 'price',
   stockQty: 'stockQty',
+  warrantyMonths: 'warrantyMonths',
   isActive: 'isActive',
+  isDeleted: 'isDeleted',
   categoryId: 'categoryId',
   brandId: 'brandId',
   createdAt: 'createdAt',
@@ -225,13 +235,23 @@ export const PurchaseOrderScalarFieldEnum = {
   orderNumber: 'orderNumber',
   userId: 'userId',
   status: 'status',
+  addressSnapshot: 'addressSnapshot',
   subTotal: 'subTotal',
   shippingFee: 'shippingFee',
+  vatAmount: 'vatAmount',
+  discountAmount: 'discountAmount',
+  discountCode: 'discountCode',
   grandTotal: 'grandTotal',
   recipientName: 'recipientName',
   recipientPhone: 'recipientPhone',
   shippingAddress: 'shippingAddress',
+  trackingNumber: 'trackingNumber',
   note: 'note',
+  confirmedAt: 'confirmedAt',
+  preparingAt: 'preparingAt',
+  shippedAt: 'shippedAt',
+  deliveredAt: 'deliveredAt',
+  cancelledAt: 'cancelledAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -245,8 +265,9 @@ export const OrderItemScalarFieldEnum = {
   productId: 'productId',
   productSku: 'productSku',
   productName: 'productName',
-  unitPrice: 'unitPrice',
+  productSnapshot: 'productSnapshot',
   quantity: 'quantity',
+  unitPrice: 'unitPrice',
   lineTotal: 'lineTotal',
   createdAt: 'createdAt'
 } as const
@@ -260,7 +281,6 @@ export const PaymentScalarFieldEnum = {
   method: 'method',
   status: 'status',
   amount: 'amount',
-  qrCodeUrl: 'qrCodeUrl',
   paidAt: 'paidAt',
   reviewedById: 'reviewedById',
   reviewedAt: 'reviewedAt',
@@ -275,6 +295,7 @@ export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeo
 export const PaymentSlipScalarFieldEnum = {
   id: 'id',
   paymentId: 'paymentId',
+  uploadedByUserId: 'uploadedByUserId',
   imageUrl: 'imageUrl',
   uploadedAt: 'uploadedAt'
 } as const
@@ -295,12 +316,68 @@ export const InventoryTransactionScalarFieldEnum = {
 export type InventoryTransactionScalarFieldEnum = (typeof InventoryTransactionScalarFieldEnum)[keyof typeof InventoryTransactionScalarFieldEnum]
 
 
+export const ClaimScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  orderId: 'orderId',
+  productId: 'productId',
+  issueDescription: 'issueDescription',
+  status: 'status',
+  adminNote: 'adminNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ClaimScalarFieldEnum = (typeof ClaimScalarFieldEnum)[keyof typeof ClaimScalarFieldEnum]
+
+
+export const AuditLogScalarFieldEnum = {
+  id: 'id',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const CouponScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  discountPct: 'discountPct',
+  isActive: 'isActive',
+  expiryDate: 'expiryDate',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CouponScalarFieldEnum = (typeof CouponScalarFieldEnum)[keyof typeof CouponScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const NullsOrder = {
@@ -352,7 +429,9 @@ export type UserAddressOrderByRelevanceFieldEnum = (typeof UserAddressOrderByRel
 export const CategoryOrderByRelevanceFieldEnum = {
   id: 'id',
   name: 'name',
-  description: 'description'
+  slug: 'slug',
+  description: 'description',
+  parentId: 'parentId'
 } as const
 
 export type CategoryOrderByRelevanceFieldEnum = (typeof CategoryOrderByRelevanceFieldEnum)[keyof typeof CategoryOrderByRelevanceFieldEnum]
@@ -361,6 +440,7 @@ export type CategoryOrderByRelevanceFieldEnum = (typeof CategoryOrderByRelevance
 export const BrandOrderByRelevanceFieldEnum = {
   id: 'id',
   name: 'name',
+  slug: 'slug',
   description: 'description',
   website: 'website'
 } as const
@@ -417,13 +497,32 @@ export const CartItemOrderByRelevanceFieldEnum = {
 export type CartItemOrderByRelevanceFieldEnum = (typeof CartItemOrderByRelevanceFieldEnum)[keyof typeof CartItemOrderByRelevanceFieldEnum]
 
 
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
+} as const
+
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
 export const PurchaseOrderOrderByRelevanceFieldEnum = {
   id: 'id',
   orderNumber: 'orderNumber',
   userId: 'userId',
+  discountCode: 'discountCode',
   recipientName: 'recipientName',
   recipientPhone: 'recipientPhone',
   shippingAddress: 'shippingAddress',
+  trackingNumber: 'trackingNumber',
   note: 'note'
 } as const
 
@@ -444,7 +543,6 @@ export type OrderItemOrderByRelevanceFieldEnum = (typeof OrderItemOrderByRelevan
 export const PaymentOrderByRelevanceFieldEnum = {
   id: 'id',
   orderId: 'orderId',
-  qrCodeUrl: 'qrCodeUrl',
   reviewedById: 'reviewedById',
   reviewNote: 'reviewNote'
 } as const
@@ -455,6 +553,7 @@ export type PaymentOrderByRelevanceFieldEnum = (typeof PaymentOrderByRelevanceFi
 export const PaymentSlipOrderByRelevanceFieldEnum = {
   id: 'id',
   paymentId: 'paymentId',
+  uploadedByUserId: 'uploadedByUserId',
   imageUrl: 'imageUrl'
 } as const
 
@@ -469,4 +568,35 @@ export const InventoryTransactionOrderByRelevanceFieldEnum = {
 } as const
 
 export type InventoryTransactionOrderByRelevanceFieldEnum = (typeof InventoryTransactionOrderByRelevanceFieldEnum)[keyof typeof InventoryTransactionOrderByRelevanceFieldEnum]
+
+
+export const ClaimOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  orderId: 'orderId',
+  productId: 'productId',
+  issueDescription: 'issueDescription',
+  adminNote: 'adminNote'
+} as const
+
+export type ClaimOrderByRelevanceFieldEnum = (typeof ClaimOrderByRelevanceFieldEnum)[keyof typeof ClaimOrderByRelevanceFieldEnum]
+
+
+export const AuditLogOrderByRelevanceFieldEnum = {
+  id: 'id',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  entityType: 'entityType',
+  entityId: 'entityId'
+} as const
+
+export type AuditLogOrderByRelevanceFieldEnum = (typeof AuditLogOrderByRelevanceFieldEnum)[keyof typeof AuditLogOrderByRelevanceFieldEnum]
+
+
+export const CouponOrderByRelevanceFieldEnum = {
+  id: 'id',
+  code: 'code'
+} as const
+
+export type CouponOrderByRelevanceFieldEnum = (typeof CouponOrderByRelevanceFieldEnum)[keyof typeof CouponOrderByRelevanceFieldEnum]
 

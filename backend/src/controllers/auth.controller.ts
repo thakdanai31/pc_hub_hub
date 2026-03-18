@@ -7,6 +7,8 @@ import type {
   RefreshTokenInput,
   ChangePasswordInput,
   CreateStaffInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
 } from "../schemas/auth.schema.js";
 
 export const register: TypedHandler<
@@ -71,6 +73,30 @@ export const changePassword: TypedHandler<
   try {
     await authService.changePassword(req.user!.userId, req.body);
     sendSuccess(res, { message: "Password changed successfully" });
+  } catch (e) {
+    next(e);
+  }
+};
+
+export const forgotPassword: TypedHandler<
+  Record<string, string>,
+  ForgotPasswordInput
+> = async (req, res, next) => {
+  try {
+    await authService.forgotPassword(req.body);
+    sendSuccess(res, { message: "If your email is valid, a reset link will be sent." });
+  } catch (e) {
+    next(e);
+  }
+};
+
+export const resetPassword: TypedHandler<
+  Record<string, string>,
+  ResetPasswordInput
+> = async (req, res, next) => {
+  try {
+    await authService.resetPassword(req.body);
+    sendSuccess(res, { message: "Password has been successfully reset." });
   } catch (e) {
     next(e);
   }

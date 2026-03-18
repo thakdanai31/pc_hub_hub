@@ -81,3 +81,14 @@ export const AddressType = {
 } as const
 
 export type AddressType = (typeof AddressType)[keyof typeof AddressType]
+
+
+export const ClaimStatus = {
+  PENDING: 'PENDING',
+  IN_REVIEW: 'IN_REVIEW',
+  SENT_TO_MANUFACTURER: 'SENT_TO_MANUFACTURER',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type ClaimStatus = (typeof ClaimStatus)[keyof typeof ClaimStatus]

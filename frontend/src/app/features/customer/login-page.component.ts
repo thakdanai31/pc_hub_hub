@@ -1,7 +1,7 @@
 import { CommonModule } from "@angular/common";
-import { Component, inject, signal } from "@angular/core";
+import { Component, OnInit, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { AuthService } from "../../core/services/auth.service";
 import { ToastService } from "../../core/services/toast.service";
 
@@ -10,89 +10,86 @@ import { ToastService } from "../../core/services/toast.service";
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <section class="split-hero">
-      <article class="hero-card">
-        <p class="eyebrow">Customer Access</p>
-        <h1>Sign in to continue cart, checkout, and order tracking.</h1>
-        <p class="hero-copy">
-          Staff and admins can use the same login and jump directly into the back office.
-        </p>
-      </article>
+    <div class="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 animate-in fade-in duration-700">
+      <div class="max-w-md w-full space-y-8 bg-slate-900 border border-slate-800 p-10 rounded-3xl shadow-2xl relative overflow-hidden">
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-600/10 rounded-full blur-3xl"></div>
+        
+        <div class="text-center relative z-10">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 text-white font-bold text-3xl mb-6 shadow-lg shadow-blue-500/20">P</div>
+          <h2 class="text-3xl font-display font-bold text-white tracking-tight">ยินดีต้อนรับกลับมา</h2>
+          <p class="mt-2 text-sm text-slate-400">เข้าสู่ระบบเพื่อจัดการคลังฮาร์ดแวร์ของคุณ</p>
+        </div>
 
-      <article class="form-card">
-        <header class="section-heading">
-          <div>
-            <p class="eyebrow">Sign In</p>
-            <h2>Welcome back</h2>
+        <form class="mt-8 space-y-6 relative z-10" (ngSubmit)="onSubmit()">
+          <div class="space-y-5">
+            <div>
+              <label for="email" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">อีเมลผู้ใช้งาน</label>
+              <input 
+                id="email" name="email" type="email" autocomplete="email" required 
+                [(ngModel)]="email" placeholder="name@pchub.com"
+                class="bg-slate-950 border-slate-800 focus:border-blue-500 transition-all"
+              />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="password" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-0">รหัสผ่าน</label>
+                <a href="#" class="text-[10px] font-bold text-blue-500 hover:text-blue-400 uppercase tracking-tighter">ลืมรหัสผ่าน?</a>
+              </div>
+              <input 
+                id="password" name="password" type="password" autocomplete="current-password" required 
+                [(ngModel)]="password" placeholder="••••••••"
+                class="bg-slate-950 border-slate-800 focus:border-blue-500 transition-all"
+              />
+            </div>
           </div>
-        </header>
 
-        <form class="form-stack" (ngSubmit)="submit()">
-          <label class="field">
-            <span>Email</span>
-            <input
-              class="input"
-              type="email"
-              name="email"
-              [(ngModel)]="model.email"
-              required
-            />
-          </label>
-
-          <label class="field">
-            <span>Password</span>
-            <input
-              class="input"
-              type="password"
-              name="password"
-              [(ngModel)]="model.password"
-              required
-            />
-          </label>
-
-          <button type="submit" class="primary-button" [disabled]="submitting()">
-            {{ submitting() ? "Signing in..." : "Sign In" }}
-          </button>
+          <div>
+            <button 
+              type="submit" 
+              class="primary-button w-full !py-4 font-bold uppercase tracking-widest shadow-blue-900/40 transition-all active:scale-95" 
+              [disabled]="loading()"
+            >
+              {{ loading() ? 'กำลังยืนยันตัวตน...' : 'เข้าสู่ระบบ' }}
+            </button>
+          </div>
         </form>
 
-        <p class="support-copy">
-          Need a customer account?
-          <a routerLink="/register">Create one now</a>
-        </p>
-      </article>
-    </section>
+        <div class="text-center pt-6 border-t border-slate-800 relative z-10">
+          <p class="text-sm text-slate-500">
+            ยังไม่มีบัญชีผู้ใช้งาน? 
+            <a routerLink="/register" class="font-bold text-blue-500 hover:text-blue-400">สร้างบัญชีใหม่</a>
+          </p>
+        </div>
+      </div>
+    </div>
   `,
 })
-export class LoginPageComponent {
+export class LoginPageComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
 
-  protected readonly submitting = signal(false);
-  protected readonly model = {
-    email: "",
-    password: "",
-  };
+  protected email = "";
+  protected password = "";
+  protected loading = signal(false);
 
-  protected async submit(): Promise<void> {
-    this.submitting.set(true);
+  ngOnInit(): void {
+    // ล้างเซสชันเก่าทิ้งเพื่อป้องกันปัญหา Token ค้าง
+    this.auth.clearSession();
+  }
 
+  protected async onSubmit(): Promise<void> {
+    if (!this.email || !this.password) return;
+
+    this.loading.set(true);
     try {
-      const session = await this.auth.login(this.model);
-      const redirect = this.route.snapshot.queryParamMap.get("redirect");
-
-      if (redirect) {
-        await this.router.navigateByUrl(redirect);
-      } else if (session.user.role === "ADMIN" || session.user.role === "STAFF") {
-        await this.router.navigateByUrl("/admin");
-      } else {
-        await this.router.navigateByUrl("/");
-      }
-    } catch {
-      this.toast.show("Unable to sign in with those credentials.", "error");
+      await this.auth.login({ email: this.email, password: this.password });
+      this.toast.show("ยินดีต้อนรับเข้าสู่ระบบ", "success");
+      await this.router.navigateByUrl("/");
+    } catch (e: any) {
+      this.toast.show(e?.error?.error?.message || "อีเมลหรือรหัสผ่านไม่ถูกต้อง", "error");
     } finally {
-      this.submitting.set(false);
+      this.loading.set(false);
     }
   }
 }

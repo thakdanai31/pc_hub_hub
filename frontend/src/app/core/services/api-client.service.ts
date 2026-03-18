@@ -66,9 +66,11 @@ export class ApiClientService {
       .pipe(map((response) => response.data));
   }
 
-  delete<T>(path: string): Observable<T> {
+  delete<T>(path: string, query?: QueryParams): Observable<T> {
     return this.http
-      .delete<ApiSuccessResponse<T>>(this.url(path))
+      .delete<ApiSuccessResponse<T>>(this.url(path), {
+        params: buildHttpParams(query),
+      })
       .pipe(map((response) => response.data));
   }
 

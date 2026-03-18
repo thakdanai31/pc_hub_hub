@@ -6,7 +6,7 @@ import { firstValueFrom } from "rxjs";
 import type { ProductDetail } from "../../core/models/domain.models";
 import { AuthService } from "../../core/services/auth.service";
 import { CatalogService } from "../../core/services/catalog.service";
-import { CustomerService } from "../../core/services/customer.service";
+import { CartService } from "../../core/services/cart.service";
 import { ToastService } from "../../core/services/toast.service";
 
 @Component({
@@ -89,7 +89,7 @@ export class ProductDetailPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly catalogService = inject(CatalogService);
-  private readonly customerService = inject(CustomerService);
+  private readonly cartService = inject(CartService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
@@ -115,12 +115,7 @@ export class ProductDetailPageComponent {
       return;
     }
 
-    try {
-      await firstValueFrom(this.customerService.addToCart(product.id, this.quantity));
-      this.toast.show(`${product.name} added to cart`, "success");
-    } catch {
-      this.toast.show("Unable to add this product to the cart.", "error");
-    }
+    this.cartService.addItem(product.id, this.quantity);
   }
 
   protected priceOf(value: number | string): number {

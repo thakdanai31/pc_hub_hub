@@ -1,3 +1,5 @@
+import { QueryParams } from "../utils/http";
+
 export type UserRole = "ADMIN" | "STAFF" | "CUSTOMER";
 export type AddressType = "HOME" | "WORK" | "OTHER";
 export type PaymentMethod = "PROMPTPAY_QR" | "COD";
@@ -26,6 +28,13 @@ export type InventoryTransactionType =
   | "RETURN_IN"
   | "RETURN_OUT";
 
+export type ClaimStatus =
+  | "PENDING"
+  | "IN_REVIEW"
+  | "SENT_TO_MANUFACTURER"
+  | "COMPLETED"
+  | "REJECTED";
+
 export interface UserProfile {
   id: string;
   firstName: string;
@@ -45,6 +54,15 @@ export interface AuthTokens {
 export interface AuthSession {
   user: UserProfile;
   tokens: AuthTokens;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  discountPct: number;
+  isActive: boolean;
+  expiryDate: string;
+  createdAt: string;
 }
 
 export interface Category {
@@ -94,6 +112,7 @@ export interface ProductCard {
   description: string | null;
   price: number | string;
   stockQty: number;
+  warrantyMonths: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -195,7 +214,13 @@ export interface OrderSummary {
   recipientName: string;
   recipientPhone: string;
   shippingAddress: string;
+  trackingNumber: string | null;
   note: string | null;
+  confirmedAt: string | null;
+  preparingAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
@@ -218,4 +243,74 @@ export interface InventoryTransaction {
   note: string | null;
   createdAt: string;
   product: Pick<ProductCard, "id" | "sku" | "name" | "stockQty">;
+}
+
+export interface Claim {
+  id: string;
+  userId: string;
+  orderId: string;
+  productId: string;
+  issueDescription: string;
+  status: ClaimStatus;
+  adminNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  product: Pick<ProductCard, "name" | "sku">;
+  order: Pick<OrderSummary, "orderNumber">;
+  user?: Pick<UserProfile, "firstName" | "lastName" | "email">;
+}
+
+// --- Request Payloads (Matching Backend Zod Schemas) ---
+
+export interface ProductFilters extends QueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  categoryId?: string;
+  brandId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  isActive?: boolean;
+  sortBy?: "name" | "price" | "createdAt";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface ProductPayload {
+  sku: string;
+  name: string;
+  description?: string;
+  price: number;
+  stockQty: number;
+  warrantyMonths: number;
+  isActive: boolean;
+  categoryId: string;
+  brandId: string;
+}
+
+export interface CheckoutPayload {
+  addressId: string;
+  paymentMethod: PaymentMethod;
+  note?: string;
+  discountCode?: string;
+  grandTotal?: number;
+}
+
+export interface OrderQuery extends QueryParams {
+  page?: number;
+  limit?: number;
+  status?: OrderStatus;
+}
+
+export interface InventoryTransactionPayload {
+  productId: string;
+  type: Exclude<InventoryTransactionType, "SALE">;
+  quantity: number;
+  note?: string;
+}
+
+export interface InventoryQuery extends QueryParams {
+  page?: number;
+  limit?: number;
+  productId?: string;
+  type?: InventoryTransactionType;
 }

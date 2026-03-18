@@ -1,6 +1,8 @@
-import { Routes } from "@angular/router";
+import { inject } from "@angular/core";
+import { Routes, Router } from "@angular/router";
 import { authGuard } from "../../core/guards/auth.guard";
 import { roleGuard } from "../../core/guards/role.guard";
+import { AuthService } from "../../core/services/auth.service";
 import { AdminLayoutComponent } from "./admin-layout.component";
 import { BrandsPageComponent } from "./brands-page.component";
 import { CategoriesPageComponent } from "./categories-page.component";
@@ -18,6 +20,14 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       {
         path: "",
+        pathMatch: "full",
+        canActivate: [
+          () => {
+            const auth = inject(AuthService);
+            const router = inject(Router);
+            return auth.isAdmin() ? true : router.parseUrl("/admin/orders");
+          }
+        ],
         component: DashboardPageComponent,
       },
       {
@@ -48,10 +58,24 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: "coupons",
+        loadComponent: () =>
+          import("./coupons-page.component").then(
+            (module) => module.CouponsPageComponent,
+          ),
+      },
+      {
         path: "inventory",
         loadComponent: () =>
           import("./inventory-page.component").then(
-            (module) => module.InventoryPageComponent,
+            (m) => m.InventoryPageComponent,
+          ),
+      },
+      {
+        path: "claims",
+        loadComponent: () =>
+          import("./claims-page.component").then(
+            (m) => m.AdminClaimsPageComponent,
           ),
       },
       {

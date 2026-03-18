@@ -197,7 +197,6 @@ export type ProductAttributeOrderByWithRelationInput = {
 
 export type ProductAttributeWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  productId_name?: Prisma.ProductAttributeProductIdNameCompoundUniqueInput
   AND?: Prisma.ProductAttributeWhereInput | Prisma.ProductAttributeWhereInput[]
   OR?: Prisma.ProductAttributeWhereInput[]
   NOT?: Prisma.ProductAttributeWhereInput | Prisma.ProductAttributeWhereInput[]
@@ -206,7 +205,7 @@ export type ProductAttributeWhereUniqueInput = Prisma.AtLeast<{
   value?: Prisma.StringFilter<"ProductAttribute"> | string
   createdAt?: Prisma.DateTimeFilter<"ProductAttribute"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
-}, "id" | "productId_name">
+}, "id">
 
 export type ProductAttributeOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -299,11 +298,6 @@ export type ProductAttributeOrderByRelevanceInput = {
   fields: Prisma.ProductAttributeOrderByRelevanceFieldEnum | Prisma.ProductAttributeOrderByRelevanceFieldEnum[]
   sort: Prisma.SortOrder
   search: string
-}
-
-export type ProductAttributeProductIdNameCompoundUniqueInput = {
-  productId: string
-  name: string
 }
 
 export type ProductAttributeCountOrderByAggregateInput = {

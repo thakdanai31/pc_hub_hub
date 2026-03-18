@@ -43,12 +43,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return from(auth.refreshSession()).pipe(
         switchMap((refreshed) => {
           if (!refreshed) {
-            void router.navigateByUrl("/login");
+            // Force logout and clear all session data to stop any further retries
+            void auth.logout();
             return throwError(() => error);
           }
 
           const nextAccessToken = auth.getAccessToken();
           if (!nextAccessToken) {
+            void auth.logout();
             return throwError(() => error);
           }
 

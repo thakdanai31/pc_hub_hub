@@ -82,7 +82,34 @@ export async function checkout(userId: string, input: CheckoutInput) {
     for (const item of cart.items) {
       subTotal += Number(item.unitPrice) * item.quantity;
     }
-    const grandTotal = subTotal + shippingFee;
+
+    let discountAmount = 0;
+    let appliedDiscountCode: string | null = null;
+    if (input.discountCode) {
+      const code = input.discountCode.trim().toUpperCase();
+      const coupon = await tx.coupon.findUnique({ where: { code } });
+      
+      if (!coupon) {
+        throw errors.notFound("โค้ดส่วนลดไม่ถูกต้อง");
+      }
+      if (!coupon.isActive) {
+        throw errors.badRequest("คูปองนี้ถูกปิดใช้งานชั่วคราว");
+      }
+      if (new Date() > coupon.expiryDate) {
+        throw errors.badRequest("คูปองหมดอายุการใช้งานแล้ว");
+      }
+      
+      // Calculate Math and drop fractions to integer
+      discountAmount = Math.floor(subTotal * (coupon.discountPct / 100));
+      appliedDiscountCode = coupon.code;
+    }
+
+    const grandTotal = subTotal + shippingFee - discountAmount;
+    const vatAmount = grandTotal - (grandTotal / 1.07);
+
+    if (input.grandTotal !== undefined && Math.abs(Number(input.grandTotal) - grandTotal) > 1) {
+      throw errors.badRequest("ยอดคำสั่งซื้อไม่ตรงกับที่ระบบคำนวณ กรุณารีเฟรชแล้วลองอีกครั้ง");
+    }
 
     const addressParts = [
       address.line1,
@@ -100,8 +127,16 @@ export async function checkout(userId: string, input: CheckoutInput) {
         orderNumber,
         userId,
         status: orderStatus,
+        addressSnapshot: {
+          recipientName: address.recipientName,
+          recipientPhone: address.recipientPhone,
+          shippingAddress,
+        },
         subTotal,
         shippingFee,
+        vatAmount,
+        discountAmount,
+        discountCode: appliedDiscountCode,
         grandTotal,
         recipientName: address.recipientName,
         recipientPhone: address.recipientPhone,
@@ -112,6 +147,11 @@ export async function checkout(userId: string, input: CheckoutInput) {
             productId: item.productId,
             productSku: item.product.sku,
             productName: item.product.name,
+            productSnapshot: {
+              sku: item.product.sku,
+              name: item.product.name,
+              description: item.product.description,
+            },
             unitPrice: item.unitPrice,
             quantity: item.quantity,
             lineTotal: Number(item.unitPrice) * item.quantity,
@@ -189,7 +229,9 @@ export async function findAll(query: OrderQuery, userId?: string) {
             },
           },
         },
-        payment: true,
+        payment: {
+          include: { slips: { orderBy: { uploadedAt: "desc" } } }
+        },
         user: {
           select: { id: true, firstName: true, lastName: true, email: true },
         },
@@ -216,7 +258,7 @@ export async function findById(orderId: string, userId?: string) {
           },
         },
       },
-      payment: { include: { slips: true } },
+      payment: { include: { slips: { orderBy: { uploadedAt: "desc" } } } },
       user: {
         select: { id: true, firstName: true, lastName: true, email: true },
       },
@@ -229,7 +271,7 @@ export async function findById(orderId: string, userId?: string) {
 // Admin: update order status
 export async function updateStatus(
   orderId: string,
-  input: UpdateOrderStatusInput,
+  input: UpdateOrderStatusInput & { trackingNumber?: string },
   adminUserId: string,
 ) {
   const order = await prisma.purchaseOrder.findUnique({
@@ -255,6 +297,26 @@ export async function updateStatus(
     throw errors.badRequest(
       `Cannot transition from ${order.status} to ${input.status}`,
     );
+  }
+
+  // Determine which timestamp to update
+  const timestampField: Record<string, string> = {
+    CONFIRMED: "confirmedAt",
+    PREPARING: "preparingAt",
+    SHIPPED: "shippedAt",
+    DELIVERED: "deliveredAt",
+    CANCELLED: "cancelledAt",
+  };
+
+  const updateData: Record<string, unknown> = { status: input.status };
+  const field = timestampField[input.status];
+  if (field) {
+    updateData[field] = new Date();
+  }
+
+  // Handle tracking number for SHIPPED status
+  if (input.status === "SHIPPED" && input.trackingNumber) {
+    updateData.trackingNumber = input.trackingNumber;
   }
 
   // If cancelling, restore stock
@@ -283,7 +345,7 @@ export async function updateStatus(
 
       await tx.purchaseOrder.update({
         where: { id: orderId },
-        data: { status: "CANCELLED" },
+        data: { ...updateData },
       });
 
       // Cancel payment too
@@ -309,7 +371,7 @@ export async function updateStatus(
 
   await prisma.purchaseOrder.update({
     where: { id: orderId },
-    data: { status: input.status },
+    data: updateData,
   });
 
   logger.info(

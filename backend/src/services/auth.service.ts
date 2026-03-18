@@ -3,6 +3,7 @@ import { hashPassword, verifyPassword } from "../lib/password.js";
 import { signAccessToken, verifyRefreshToken, hashToken } from "../lib/jwt.js";
 import { errors } from "../lib/errors.js";
 import { logger } from "../lib/logger.js";
+import crypto from "crypto";
 import {
   createRefreshToken,
   validateRefreshTokenHash,
@@ -14,6 +15,8 @@ import type {
   LoginInput,
   ChangePasswordInput,
   CreateStaffInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
 } from "../schemas/auth.schema.js";
 import type { UserRole } from "../generated/prisma/client.js";
 
@@ -186,6 +189,64 @@ export async function changePassword(
   await revokeAllUserTokens(userId);
 
   logger.info(`Password changed for user: ${userId}`, "AuthService");
+}
+
+// Forgot password (Generate Token)
+export async function forgotPassword(input: ForgotPasswordInput): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  
+  if (!user || !user.isActive) {
+    // For security, do not reveal if the email exists or not
+    return;
+  }
+
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const resetTokenExpiry = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes expiry
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      resetToken,
+      resetTokenExpiry,
+    },
+  });
+
+  // TODO: Use real Nodemailer when SMTP is available
+  const resetLink = `http://localhost:4200/reset-password?token=${resetToken}`;
+  logger.info(`[MOCK EMAIL] To: ${user.email} | Please reset your password using this link: ${resetLink}`, "AuthService");
+}
+
+// Reset password (Consume Token)
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  const user = await prisma.user.findFirst({
+    where: {
+      resetToken: input.token,
+      resetTokenExpiry: {
+        gt: new Date(), // Token must not be expired
+      },
+      isActive: true,
+    },
+  });
+
+  if (!user) {
+    throw errors.badRequest("Invalid or expired reset token");
+  }
+
+  const newHash = await hashPassword(input.newPassword);
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash: newHash,
+      resetToken: null,
+      resetTokenExpiry: null,
+    },
+  });
+
+  // Revoke all existing sessions
+  await revokeAllUserTokens(user.id);
+
+  logger.info(`Password has been successfully reset for user: ${user.id}`, "AuthService");
 }
 
 // Create a staff/admin user (admin only)

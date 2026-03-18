@@ -27,6 +27,7 @@ export type AggregatePaymentSlip = {
 export type PaymentSlipMinAggregateOutputType = {
   id: string | null
   paymentId: string | null
+  uploadedByUserId: string | null
   imageUrl: string | null
   uploadedAt: Date | null
 }
@@ -34,6 +35,7 @@ export type PaymentSlipMinAggregateOutputType = {
 export type PaymentSlipMaxAggregateOutputType = {
   id: string | null
   paymentId: string | null
+  uploadedByUserId: string | null
   imageUrl: string | null
   uploadedAt: Date | null
 }
@@ -41,6 +43,7 @@ export type PaymentSlipMaxAggregateOutputType = {
 export type PaymentSlipCountAggregateOutputType = {
   id: number
   paymentId: number
+  uploadedByUserId: number
   imageUrl: number
   uploadedAt: number
   _all: number
@@ -50,6 +53,7 @@ export type PaymentSlipCountAggregateOutputType = {
 export type PaymentSlipMinAggregateInputType = {
   id?: true
   paymentId?: true
+  uploadedByUserId?: true
   imageUrl?: true
   uploadedAt?: true
 }
@@ -57,6 +61,7 @@ export type PaymentSlipMinAggregateInputType = {
 export type PaymentSlipMaxAggregateInputType = {
   id?: true
   paymentId?: true
+  uploadedByUserId?: true
   imageUrl?: true
   uploadedAt?: true
 }
@@ -64,6 +69,7 @@ export type PaymentSlipMaxAggregateInputType = {
 export type PaymentSlipCountAggregateInputType = {
   id?: true
   paymentId?: true
+  uploadedByUserId?: true
   imageUrl?: true
   uploadedAt?: true
   _all?: true
@@ -144,6 +150,7 @@ export type PaymentSlipGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 export type PaymentSlipGroupByOutputType = {
   id: string
   paymentId: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt: Date
   _count: PaymentSlipCountAggregateOutputType | null
@@ -172,6 +179,7 @@ export type PaymentSlipWhereInput = {
   NOT?: Prisma.PaymentSlipWhereInput | Prisma.PaymentSlipWhereInput[]
   id?: Prisma.StringFilter<"PaymentSlip"> | string
   paymentId?: Prisma.StringFilter<"PaymentSlip"> | string
+  uploadedByUserId?: Prisma.StringFilter<"PaymentSlip"> | string
   imageUrl?: Prisma.StringFilter<"PaymentSlip"> | string
   uploadedAt?: Prisma.DateTimeFilter<"PaymentSlip"> | Date | string
   payment?: Prisma.XOR<Prisma.PaymentScalarRelationFilter, Prisma.PaymentWhereInput>
@@ -180,6 +188,7 @@ export type PaymentSlipWhereInput = {
 export type PaymentSlipOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   payment?: Prisma.PaymentOrderByWithRelationInput
@@ -192,6 +201,7 @@ export type PaymentSlipWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.PaymentSlipWhereInput[]
   NOT?: Prisma.PaymentSlipWhereInput | Prisma.PaymentSlipWhereInput[]
   paymentId?: Prisma.StringFilter<"PaymentSlip"> | string
+  uploadedByUserId?: Prisma.StringFilter<"PaymentSlip"> | string
   imageUrl?: Prisma.StringFilter<"PaymentSlip"> | string
   uploadedAt?: Prisma.DateTimeFilter<"PaymentSlip"> | Date | string
   payment?: Prisma.XOR<Prisma.PaymentScalarRelationFilter, Prisma.PaymentWhereInput>
@@ -200,6 +210,7 @@ export type PaymentSlipWhereUniqueInput = Prisma.AtLeast<{
 export type PaymentSlipOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   _count?: Prisma.PaymentSlipCountOrderByAggregateInput
@@ -213,12 +224,14 @@ export type PaymentSlipScalarWhereWithAggregatesInput = {
   NOT?: Prisma.PaymentSlipScalarWhereWithAggregatesInput | Prisma.PaymentSlipScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"PaymentSlip"> | string
   paymentId?: Prisma.StringWithAggregatesFilter<"PaymentSlip"> | string
+  uploadedByUserId?: Prisma.StringWithAggregatesFilter<"PaymentSlip"> | string
   imageUrl?: Prisma.StringWithAggregatesFilter<"PaymentSlip"> | string
   uploadedAt?: Prisma.DateTimeWithAggregatesFilter<"PaymentSlip"> | Date | string
 }
 
 export type PaymentSlipCreateInput = {
   id?: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt?: Date | string
   payment: Prisma.PaymentCreateNestedOneWithoutSlipsInput
@@ -227,12 +240,14 @@ export type PaymentSlipCreateInput = {
 export type PaymentSlipUncheckedCreateInput = {
   id?: string
   paymentId: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt?: Date | string
 }
 
 export type PaymentSlipUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payment?: Prisma.PaymentUpdateOneRequiredWithoutSlipsNestedInput
@@ -241,6 +256,7 @@ export type PaymentSlipUpdateInput = {
 export type PaymentSlipUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paymentId?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -248,12 +264,14 @@ export type PaymentSlipUncheckedUpdateInput = {
 export type PaymentSlipCreateManyInput = {
   id?: string
   paymentId: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt?: Date | string
 }
 
 export type PaymentSlipUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -261,6 +279,7 @@ export type PaymentSlipUpdateManyMutationInput = {
 export type PaymentSlipUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   paymentId?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -284,6 +303,7 @@ export type PaymentSlipOrderByRelevanceInput = {
 export type PaymentSlipCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
@@ -291,6 +311,7 @@ export type PaymentSlipCountOrderByAggregateInput = {
 export type PaymentSlipMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
@@ -298,6 +319,7 @@ export type PaymentSlipMaxOrderByAggregateInput = {
 export type PaymentSlipMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   paymentId?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
@@ -346,12 +368,14 @@ export type PaymentSlipUncheckedUpdateManyWithoutPaymentNestedInput = {
 
 export type PaymentSlipCreateWithoutPaymentInput = {
   id?: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt?: Date | string
 }
 
 export type PaymentSlipUncheckedCreateWithoutPaymentInput = {
   id?: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt?: Date | string
 }
@@ -388,30 +412,35 @@ export type PaymentSlipScalarWhereInput = {
   NOT?: Prisma.PaymentSlipScalarWhereInput | Prisma.PaymentSlipScalarWhereInput[]
   id?: Prisma.StringFilter<"PaymentSlip"> | string
   paymentId?: Prisma.StringFilter<"PaymentSlip"> | string
+  uploadedByUserId?: Prisma.StringFilter<"PaymentSlip"> | string
   imageUrl?: Prisma.StringFilter<"PaymentSlip"> | string
   uploadedAt?: Prisma.DateTimeFilter<"PaymentSlip"> | Date | string
 }
 
 export type PaymentSlipCreateManyPaymentInput = {
   id?: string
+  uploadedByUserId: string
   imageUrl: string
   uploadedAt?: Date | string
 }
 
 export type PaymentSlipUpdateWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PaymentSlipUncheckedUpdateWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type PaymentSlipUncheckedUpdateManyWithoutPaymentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  uploadedByUserId?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -421,6 +450,7 @@ export type PaymentSlipUncheckedUpdateManyWithoutPaymentInput = {
 export type PaymentSlipSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   paymentId?: boolean
+  uploadedByUserId?: boolean
   imageUrl?: boolean
   uploadedAt?: boolean
   payment?: boolean | Prisma.PaymentDefaultArgs<ExtArgs>
@@ -431,11 +461,12 @@ export type PaymentSlipSelect<ExtArgs extends runtime.Types.Extensions.InternalA
 export type PaymentSlipSelectScalar = {
   id?: boolean
   paymentId?: boolean
+  uploadedByUserId?: boolean
   imageUrl?: boolean
   uploadedAt?: boolean
 }
 
-export type PaymentSlipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "paymentId" | "imageUrl" | "uploadedAt", ExtArgs["result"]["paymentSlip"]>
+export type PaymentSlipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "paymentId" | "uploadedByUserId" | "imageUrl" | "uploadedAt", ExtArgs["result"]["paymentSlip"]>
 export type PaymentSlipInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payment?: boolean | Prisma.PaymentDefaultArgs<ExtArgs>
 }
@@ -448,6 +479,7 @@ export type $PaymentSlipPayload<ExtArgs extends runtime.Types.Extensions.Interna
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     paymentId: string
+    uploadedByUserId: string
     imageUrl: string
     uploadedAt: Date
   }, ExtArgs["result"]["paymentSlip"]>
@@ -822,6 +854,7 @@ export interface Prisma__PaymentSlipClient<T, Null = never, ExtArgs extends runt
 export interface PaymentSlipFieldRefs {
   readonly id: Prisma.FieldRef<"PaymentSlip", 'String'>
   readonly paymentId: Prisma.FieldRef<"PaymentSlip", 'String'>
+  readonly uploadedByUserId: Prisma.FieldRef<"PaymentSlip", 'String'>
   readonly imageUrl: Prisma.FieldRef<"PaymentSlip", 'String'>
   readonly uploadedAt: Prisma.FieldRef<"PaymentSlip", 'DateTime'>
 }

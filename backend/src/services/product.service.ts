@@ -1,39 +1,45 @@
 import { prisma } from "../lib/prisma.js";
 import { errors } from "../lib/errors.js";
-import { uploadImage, deleteImage } from "../lib/cloudinary.js";
+import { logger } from "../lib/logger.js";
 import type {
   CreateProductInput,
-  UpdateProductInput,
   ProductQuery,
+  UpdateProductInput,
 } from "../schemas/product.schema.js";
 import type { Prisma } from "../generated/prisma/client.js";
+import slugify from "slugify";
+import { uploadImage, cloudinary } from "../lib/cloudinary.js";
 
-// Generate URL-friendly slug from product name
-function generateSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .trim();
-}
+/**
+ * Helper สำหรับสร้าง Slug ที่ปลอดภัยต่อ TypeScript
+ */
+const generateSlug = (text: string): string => {
+  const fn =
+    typeof slugify === "function"
+      ? slugify
+      : (slugify as unknown as { default: typeof slugify }).default;
+  return fn(text, { lower: true, strict: true });
+};
 
 export async function findAll(query: ProductQuery) {
   const {
-    page,
-    limit,
+    page = 1,
+    limit = 12,
     search,
     categoryId,
     brandId,
     minPrice,
     maxPrice,
     isActive,
-    sortBy,
-    sortOrder,
+    sortBy = "createdAt",
+    sortOrder = "desc",
   } = query;
+
   const skip = (page - 1) * limit;
 
-  const where: Prisma.ProductWhereInput = {};
+  const where: Prisma.ProductWhereInput = {
+    isDeleted: false,
+  };
 
   if (search) {
     where.OR = [
@@ -42,9 +48,11 @@ export async function findAll(query: ProductQuery) {
       { description: { contains: search } },
     ];
   }
+
   if (categoryId) where.categoryId = categoryId;
   if (brandId) where.brandId = brandId;
   if (isActive !== undefined) where.isActive = isActive;
+
   if (minPrice !== undefined || maxPrice !== undefined) {
     where.price = {};
     if (minPrice !== undefined) where.price.gte = minPrice;
@@ -60,99 +68,171 @@ export async function findAll(query: ProductQuery) {
       include: {
         category: { select: { id: true, name: true } },
         brand: { select: { id: true, name: true } },
-        images: { where: { isPrimary: true }, take: 1 },
+        images: { orderBy: { sortOrder: "asc" } },
       },
     }),
     prisma.product.count({ where }),
   ]);
 
-  return { products, total, page, limit };
+  return {
+    products,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
 }
 
 export async function findById(id: string) {
   const product = await prisma.product.findUnique({
-    where: { id },
+    where: { id, isDeleted: false },
     include: {
       category: true,
       brand: true,
       images: { orderBy: { sortOrder: "asc" } },
-      attributes: { orderBy: { name: "asc" } },
+      attributes: { orderBy: { createdAt: "asc" } },
     },
   });
+
   if (!product) throw errors.notFound("Product not found");
   return product;
 }
 
 export async function findBySlug(slug: string) {
   const product = await prisma.product.findUnique({
-    where: { slug },
+    where: { slug, isDeleted: false },
     include: {
       category: true,
       brand: true,
       images: { orderBy: { sortOrder: "asc" } },
-      attributes: { orderBy: { name: "asc" } },
+      attributes: { orderBy: { createdAt: "asc" } },
     },
   });
+
   if (!product) throw errors.notFound("Product not found");
   return product;
 }
 
 export async function create(input: CreateProductInput) {
-  let slug = generateSlug(input.name);
+  const slug = generateSlug(input.name);
 
-  // Ensure unique slug
-  const existingSlug = await prisma.product.findUnique({ where: { slug } });
-  if (existingSlug) {
-    slug = `${slug}-${Date.now()}`;
+  let finalSlug = slug;
+  let count = 1;
+  while (await prisma.product.findUnique({ where: { slug: finalSlug } })) {
+    finalSlug = `${slug}-${count++}`;
   }
-
-  const { attributes, ...productData } = input;
 
   return prisma.product.create({
     data: {
-      ...productData,
+      sku: input.sku,
+      slug: finalSlug,
+      name: input.name,
+      description: input.description,
       price: input.price,
-      slug,
-      description: input.description ?? null,
-      attributes: attributes
-        ? {
-            create: attributes.map((attr) => ({
-              name: attr.name,
-              value: attr.value,
-            })),
-          }
-        : undefined,
+      stockQty: input.stockQty,
+      warrantyMonths: input.warrantyMonths ?? 0,
+      isActive: input.isActive ?? true,
+      categoryId: input.categoryId,
+      brandId: input.brandId,
+      attributes: {
+        create: input.attributes?.map((attr) => ({
+          name: attr.name,
+          value: attr.value,
+        })),
+      },
     },
     include: {
       category: true,
       brand: true,
       attributes: true,
-      images: true,
     },
   });
 }
 
 export async function update(id: string, input: UpdateProductInput) {
-  await findById(id);
+  const existingProduct = await findById(id);
+
+  // Check SKU uniqueness if changed
+  if (input.sku && input.sku !== existingProduct.sku) {
+    const skuExists = await prisma.product.findFirst({
+      where: {
+        sku: input.sku,
+        id: { not: id } // Must not be the current product
+      }
+    });
+    if (skuExists) {
+      throw errors.conflict(`รหัส SKU '${input.sku}' มีในระบบแล้ว กรุณาใช้รหัสอื่น`, "SKU_ALREADY_EXISTS");
+    }
+  }
+
+  const data: Prisma.ProductUpdateInput = { ...input };
+  if (input.name && input.name !== existingProduct.name) {
+    const slug = generateSlug(input.name);
+    let finalSlug = slug;
+    let count = 1;
+    // Handle unique slug collisions (excluding current product)
+    while (await prisma.product.findFirst({ 
+      where: { 
+        slug: finalSlug,
+        id: { not: id }
+      } 
+    })) {
+      finalSlug = `${slug}-${count++}`;
+    }
+    data.slug = finalSlug;
+  }
+
   return prisma.product.update({
     where: { id },
-    data: input,
+    data,
     include: {
       category: true,
       brand: true,
-      attributes: true,
-      images: true,
     },
   });
 }
 
-export async function remove(id: string) {
-  await findById(id);
-  // Delete cascades for images and attributes due to onDelete: Cascade
-  await prisma.product.delete({ where: { id } });
+export async function remove(id: string, force: boolean = false) {
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      _count: { select: { orderItems: true } }
+    }
+  });
+
+  if (!product) throw errors.notFound("Product not found");
+
+  if (force) {
+    await prisma.$transaction([
+      prisma.productImage.deleteMany({ where: { productId: id } }),
+      prisma.productAttribute.deleteMany({ where: { productId: id } }),
+      prisma.cartItem.deleteMany({ where: { productId: id } }),
+      prisma.inventoryTransaction.deleteMany({ where: { productId: id } }),
+      prisma.claim.deleteMany({ where: { productId: id } }),
+      prisma.orderItem.deleteMany({ where: { productId: id } }),
+      prisma.product.delete({ where: { id } }),
+    ]);
+    logger.info(`HARD DELETE: Product ${product.sku} removed`, "ProductService");
+    return;
+  }
+
+  if (product._count.orderItems > 0) {
+    await prisma.product.update({
+      where: { id },
+      data: { isDeleted: true, isActive: false },
+    });
+    logger.info(`SOFT DELETE: Product ${product.sku} (linked to orders)`, "ProductService");
+  } else {
+    await prisma.$transaction([
+      prisma.productImage.deleteMany({ where: { productId: id } }),
+      prisma.productAttribute.deleteMany({ where: { productId: id } }),
+      prisma.product.delete({ where: { id } }),
+    ]);
+    logger.info(`HARD DELETE: Product ${product.sku} (no dependencies)`, "ProductService");
+  }
 }
 
-// Product image management
+/** 📸 ระบบเพิ่มรูปภาพสินค้าผ่าน Cloudinary */
 export async function addImage(
   productId: string,
   fileBuffer: Buffer,
@@ -160,67 +240,49 @@ export async function addImage(
 ) {
   await findById(productId);
 
-  const uploaded = await uploadImage(fileBuffer, "products");
-
-  // Get next sort order
-  const lastImage = await prisma.productImage.findFirst({
-    where: { productId },
-    orderBy: { sortOrder: "desc" },
-  });
-  const sortOrder = (lastImage?.sortOrder ?? -1) + 1;
-
-  // If isPrimary, unset other primary images
-  if (isPrimary) {
-    await prisma.productImage.updateMany({
-      where: { productId, isPrimary: true },
-      data: { isPrimary: false },
-    });
-  }
-
+  const result = await uploadImage(fileBuffer, 'pc-hub/products');
+  
   return prisma.productImage.create({
     data: {
       productId,
-      imageUrl: uploaded.secureUrl,
-      sortOrder,
+      imageUrl: result.secureUrl,
       isPrimary,
-    },
+      sortOrder: 0
+    }
   });
 }
 
 export async function removeImage(productId: string, imageId: string) {
-  const image = await prisma.productImage.findFirst({
-    where: { id: imageId, productId },
-  });
-  if (!image) throw errors.notFound("Image not found");
-
-  // Extract public ID from URL for Cloudinary deletion
-  const urlParts = image.imageUrl.split("/");
-  const publicIdWithExt = urlParts.slice(-2).join("/");
-  const publicId = publicIdWithExt.replace(/\.[^.]+$/, "");
-  await deleteImage(publicId);
-
-  await prisma.productImage.delete({ where: { id: imageId } });
+  const image = await prisma.productImage.findUnique({ where: { id: imageId } });
+  
+  if (image) {
+    return prisma.productImage.delete({
+      where: { id: imageId, productId },
+    });
+  }
+  
+  throw errors.notFound("Image not found");
 }
 
-// Update product attributes
 export async function updateAttributes(
   productId: string,
-  attributes: Array<{ name: string; value: string }>,
+  attributes: { name: string; value: string }[],
 ) {
   await findById(productId);
 
-  // Delete existing and recreate
-  await prisma.productAttribute.deleteMany({ where: { productId } });
-  await prisma.productAttribute.createMany({
-    data: attributes.map((attr) => ({
-      productId,
-      name: attr.name,
-      value: attr.value,
-    })),
-  });
-
-  return prisma.productAttribute.findMany({
-    where: { productId },
-    orderBy: { name: "asc" },
+  return prisma.$transaction(async (tx) => {
+    await tx.productAttribute.deleteMany({ where: { productId } });
+    return tx.product.update({
+      where: { id: productId },
+      data: {
+        attributes: {
+          create: attributes.map((attr) => ({
+            name: attr.name,
+            value: attr.value,
+          })),
+        },
+      },
+      include: { attributes: true },
+    });
   });
 }

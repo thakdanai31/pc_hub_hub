@@ -16,6 +16,10 @@ export const CUSTOMER_ROUTES: Routes = [
         component: CatalogPageComponent,
       },
       {
+        path: "catalog",
+        component: CatalogPageComponent,
+      },
+      {
         path: "login",
         component: LoginPageComponent,
       },
@@ -54,6 +58,17 @@ export const CUSTOMER_ROUTES: Routes = [
           import("./order-detail-page.component").then(
             (module) => module.OrderDetailPageComponent,
           ),
+      },
+      {
+        path: "claims",
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import("./claims-page.component").then((m) => m.ClaimsPageComponent),
+      },
+      {
+        path: "pc-builder",
+        loadComponent: () =>
+          import("./pc-builder.component").then((m) => m.PcBuilderComponent),
       },
       {
         path: "account",
